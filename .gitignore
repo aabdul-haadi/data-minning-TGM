@@ -1,0 +1,41 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+.ipynb_checkpoints/
+*.pkl
+*.pickle
+.cache_processed.pkl
+
+# ── Large dataset files (too big for GitHub — store separately) ───────────────
+data/
+
+# ── Generated outputs (re-create with: python backend/air_quality_analysis.py) 
+outputs/figures/
+outputs/*.csv
+outputs/*.json
+
+# ── OS / Editor ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# ── Frontend build artifacts ──────────────────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# ── Environment / secrets ─────────────────────────────────────────────────────
+.env
+.env.*
+*.key

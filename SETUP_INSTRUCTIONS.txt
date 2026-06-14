@@ -1,0 +1,378 @@
+================================================================================
+  AirIoT Intelligence Dashboard — Complete Setup Instructions
+  Machine Learning Based Air Quality Classification and Sensor Analytics
+================================================================================
+  Author  : Tehreem Ghulam Muhammad
+  ID      : 59888
+  Version : 1.0.0
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+  PROJECT STRUCTURE
+────────────────────────────────────────────────────────────────────────────────
+
+  air_quality_iot_project/
+  ├── backend/
+  │   ├── main.py                  FastAPI application entry point
+  │   ├── air_quality_analysis.py  Figure + CSV report generator (run once)
+  │   ├── requirements.txt         Python dependencies
+  │   └── services/
+  │       └── aqi_pipeline.py      ML pipeline (load, train, predict)
+  ├── data/
+  │   └── 01.csv … 50.csv          ThingSpeak IoT sensor CSV files
+  ├── outputs/
+  │   ├── figures/                 Generated PNG charts (8 files)
+  │   ├── model_comparison.csv
+  │   ├── regression_metrics.csv
+  │   ├── per_location_accuracy.csv
+  │   ├── statistics_ungrouped.csv
+  │   └── results_summary.json
+  ├── frontend/
+  │   ├── package.json             Node dependencies
+  │   ├── vite.config.js           Vite build config
+  │   ├── tailwind.config.js       Tailwind CSS config
+  │   ├── postcss.config.js        PostCSS config
+  │   └── src/
+  │       ├── main.jsx             React entry point
+  │       ├── App.jsx              Router + health polling
+  │       ├── api/api.js           Axios API client
+  │       ├── components/          Reusable UI components
+  │       └── pages/               Page components (one per route)
+  └── SETUP_INSTRUCTIONS.txt       This file
+
+
+────────────────────────────────────────────────────────────────────────────────
+  SYSTEM REQUIREMENTS
+────────────────────────────────────────────────────────────────────────────────
+
+  - Python        3.10 or higher  (tested on 3.11 / 3.13)
+  - Node.js       18 or higher    (tested on v22)
+  - npm           9 or higher     (tested on v11)
+  - Windows       10 / 11  (commands below are for Windows CMD / PowerShell)
+  - RAM           8 GB minimum    (ML training on 244k rows needs ~2-3 GB)
+  - Disk          ~2 GB free      (data files are ~168 MB each × 50)
+
+
+────────────────────────────────────────────────────────────────────────────────
+  BACKEND — PYTHON / FASTAPI
+────────────────────────────────────────────────────────────────────────────────
+
+  PYTHON PACKAGES (backend/requirements.txt)
+  ------------------------------------------
+  Package              Version       Purpose
+  -------              -------       -------
+  fastapi              >=0.95        REST API framework
+  uvicorn[standard]    >=0.22        ASGI server to run FastAPI
+  pydantic             >=2.5         Request/response data validation
+  python-multipart     >=0.0.7       Form data parsing (FastAPI dependency)
+  pandas               >=2.0         Data loading, cleaning, statistics
+  numpy                >=1.24        Numerical operations
+  scikit-learn         >=1.3         All ML models and metrics
+  matplotlib           >=3.7         Chart / figure generation
+  seaborn              >=0.12        Statistical plot styling
+  streamlit            >=1.40        (Optional) standalone Streamlit dashboard
+
+  STEP 1 — Navigate to project root
+  ----------------------------------
+  cd "d:\New folder\air_quality_iot_project_4\air_quality_iot_project_4\air_quality_iot_project"
+
+  STEP 2 — Create and activate virtual environment (recommended)
+  --------------------------------------------------------------
+  python -m venv .venv
+  .venv\Scripts\activate
+
+  STEP 3 — Install Python dependencies
+  -------------------------------------
+  pip install -r backend/requirements.txt
+
+  STEP 4 — Start the FastAPI backend server
+  ------------------------------------------
+  uvicorn backend.main:app --reload --port 8000
+
+  The API will be available at:
+    http://localhost:8000          Main API
+    http://localhost:8000/docs     Swagger UI (interactive docs)
+    http://localhost:8000/redoc    ReDoc documentation
+
+  NOTE: On first startup the server will:
+    1. Load and sample ~5000 rows from each of the 50 CSV files  (~10 s)
+    2. Train 4 classifiers (LR, DT, RF, KNN)                     (~25 s)
+    3. Train 2 regressors  (Linear Regression, RF Regressor)      (~40 s)
+  Total cold-start time: ~75-90 seconds.
+  The /api/health endpoint returns {"status": "initializing"} until ready.
+
+  STEP 5 — (Optional) Regenerate all figures and CSV reports
+  -----------------------------------------------------------
+  python backend/air_quality_analysis.py
+
+  This generates:
+    outputs/figures/fig1_air_quality_distribution.png
+    outputs/figures/fig2_pm25_histogram.png
+    outputs/figures/fig3_correlation_heatmap.png
+    outputs/figures/fig4_temperature_vs_pm25.png
+    outputs/figures/fig5_humidity_vs_pm10.png
+    outputs/figures/fig6_accuracy_comparison.png
+    outputs/figures/fig7_confusion_matrix.png
+    outputs/figures/fig8_per_location_accuracy.png
+    outputs/figures/fig9_regression_pm25.png
+    outputs/model_comparison.csv
+    outputs/regression_metrics.csv
+    outputs/per_location_accuracy.csv
+    outputs/statistics_ungrouped.csv
+    outputs/statistics_grouped_pm25.csv
+    outputs/results_summary.json
+
+  NOTE: Figures are already pre-generated. Only re-run this script if you
+  change the dataset or need to refresh charts after model updates.
+
+
+────────────────────────────────────────────────────────────────────────────────
+  FRONTEND — REACT / VITE
+────────────────────────────────────────────────────────────────────────────────
+
+  NODE PACKAGES (frontend/package.json)
+  --------------------------------------
+  Package              Version       Purpose
+  -------              -------       -------
+  react                ^18.2.0       UI framework
+  react-dom            ^18.2.0       React DOM renderer
+  react-router-dom     ^6.20.1       Client-side routing (SPA)
+  axios                ^1.6.2        HTTP client for all API calls
+  lucide-react         ^0.454.0      SVG icon library (500+ icons)
+  clsx                 ^2.0.0        Conditional CSS class utility
+  tailwind-merge       ^2.1.0        Merge Tailwind classes safely
+
+  DEV DEPENDENCIES
+  ----------------
+  vite                 ^6.3.5        Build tool and dev server
+  @vitejs/plugin-react ^4.3.4        React HMR support for Vite
+  tailwindcss          ^3.3.5        Utility-first CSS framework
+  postcss              ^8.4.31       CSS preprocessor (required by Tailwind)
+  autoprefixer         ^10.4.16      Auto vendor-prefix CSS
+
+  STEP 1 — Open a second terminal and navigate to frontend folder
+  ---------------------------------------------------------------
+  cd "d:\New folder\air_quality_iot_project_4\air_quality_iot_project_4\air_quality_iot_project\frontend"
+
+  STEP 2 — Install Node dependencies
+  ------------------------------------
+  npm install
+
+  STEP 3 — Start the Vite development server
+  -------------------------------------------
+  npm run dev
+
+  The frontend will be available at:
+    http://localhost:5173
+
+  STEP 4 — (Optional) Build for production
+  -----------------------------------------
+  npm run build
+  npm run preview     # preview the production build locally
+
+
+────────────────────────────────────────────────────────────────────────────────
+  RUNNING THE FULL STACK
+────────────────────────────────────────────────────────────────────────────────
+
+  You need TWO terminals running simultaneously:
+
+  Terminal 1 — Backend:
+  ┌──────────────────────────────────────────────────────────────┐
+  │ cd air_quality_iot_project                                   │
+  │ .venv\Scripts\activate                                       │
+  │ uvicorn backend.main:app --reload --port 8000                │
+  └──────────────────────────────────────────────────────────────┘
+
+  Terminal 2 — Frontend:
+  ┌──────────────────────────────────────────────────────────────┐
+  │ cd air_quality_iot_project\frontend                          │
+  │ npm install      (first time only)                           │
+  │ npm run dev                                                  │
+  └──────────────────────────────────────────────────────────────┘
+
+  Then open:  http://localhost:5173
+
+  The frontend polls GET /api/health every 5 seconds and shows a
+  loading screen until the backend status becomes "ready".
+
+
+────────────────────────────────────────────────────────────────────────────────
+  API ENDPOINTS
+────────────────────────────────────────────────────────────────────────────────
+
+  Method  Endpoint                  Description
+  ------  --------                  -----------
+  GET     /api/health               Backend status: starting|initializing|ready|failed
+  GET     /api/overview             Total records, locations, date range, stats
+  GET     /api/explore              1000-row sample + correlation matrix
+  GET     /api/classifiers          Model metrics, best model, feature importances
+  GET     /api/regression           Regression metrics (R2, MAE, RMSE) + best model
+  GET     /api/per-location         Per-sensor-node accuracy breakdown
+  GET     /api/figures/{filename}   Serve a PNG figure from outputs/figures/
+  POST    /api/predict              Single-sample AQI prediction
+
+  POST /api/predict — Request body (JSON):
+  {
+    "PM25":        75.0,          (float, µg/m³)
+    "PM10":        120.0,         (float, µg/m³)
+    "Temperature": 28.0,          (float, °C)
+    "Humidity":    65.0,          (float, %)
+    "model_name":  "Random Forest" (string, see models below)
+  }
+
+  Available model_name values:
+    "Logistic Regression"
+    "Decision Tree"
+    "Random Forest"
+    "KNN"
+
+
+────────────────────────────────────────────────────────────────────────────────
+  ML MODELS
+────────────────────────────────────────────────────────────────────────────────
+
+  CLASSIFIERS (input: PM10, Temperature, Humidity → output: AQI category)
+  -------------------------------------------------------------------------
+  Model                 Accuracy   Notes
+  -----                 --------   -----
+  KNN (k=5)             96.5%      Best model — k-nearest neighbours
+  Random Forest (50T)   96.3%      Ensemble of 50 decision trees
+  Decision Tree         95.4%      Max depth 8, fully interpretable
+  Logistic Regression   87.7%      Linear boundary, scaled features
+
+  NOTE: PM2.5 is intentionally EXCLUDED from classifier features.
+  It is the direct source of the AQI label (Good/Moderate/Poor), so
+  including it causes trivial 100% accuracy (data leakage).
+
+  AQI LABELS:
+    Good      PM2.5 <=  50 µg/m³
+    Moderate  PM2.5 <= 100 µg/m³
+    Poor      PM2.5 >  100 µg/m³
+
+  REGRESSORS (input: PM10, Temperature, Humidity → output: PM2.5 value)
+  -----------------------------------------------------------------------
+  Model                  R²       MAE     RMSE
+  -----                  --       ---     ----
+  Random Forest (50T)    0.9980   1.75    4.36    Best model
+  Linear Regression      0.9718   9.42   16.42
+
+
+────────────────────────────────────────────────────────────────────────────────
+  DATASET
+────────────────────────────────────────────────────────────────────────────────
+
+  Source     : ThingSpeak IoT platform export
+  Format     : CSV (one file per sensor node)
+  Files      : 50 files (01.csv to 50.csv), ~168 MB each
+  Total rows : ~244,694 (after fast-sampling 5000 rows per file)
+
+  Column layout (ThingSpeak format):
+    created_at, entry_id, field1, field2, field3, field4, ...
+
+  Sensor mapping by file number:
+    Files 01-11:  field1=Temperature  field2=Humidity  field3=PM25  field4=PM10
+    Files 12-50:  field1=PM10         field2=PM25      field3=Humidity  field4=Temperature
+
+  AQI distribution in sampled dataset:
+    Good      162,607 records  (66.4%)
+    Moderate   60,035 records  (24.5%)
+    Poor       22,052 records  ( 9.0%)
+
+
+────────────────────────────────────────────────────────────────────────────────
+  FRONTEND PAGES
+────────────────────────────────────────────────────────────────────────────────
+
+  Route           Page            Description
+  -----           ----            -----------
+  /               Overview        Stats cards, AQI distribution chart, descriptive stats
+  /predict        Predict         Form to enter PM2.5/PM10/Temp/Humidity, run inference
+  /explore        Explore         4 charts: histogram, heatmap, scatter plots
+  /classifiers    Classifiers     Model metrics table, feature importances, confusion matrix
+  /regression     Regression      R2/MAE/RMSE cards, predicted vs actual PM2.5 chart
+  /per-location   Per-Location    Per-sensor-node accuracy table + bar chart
+  /about          About           Project info, pipeline, tech stack, author card
+  /*              Not Found       404 page with link back to dashboard
+
+  NOTE: The /about page works even when the backend is offline.
+
+
+────────────────────────────────────────────────────────────────────────────────
+  CORS CONFIGURATION
+────────────────────────────────────────────────────────────────────────────────
+
+  The backend allows requests from:
+    http://localhost:5173    (Vite dev server)
+    http://127.0.0.1:5173
+
+  If you run the frontend on a different port, update backend/main.py:
+    allow_origins=["http://localhost:YOUR_PORT"]
+
+
+────────────────────────────────────────────────────────────────────────────────
+  TROUBLESHOOTING
+────────────────────────────────────────────────────────────────────────────────
+
+  Problem: Backend status stays "initializing" for a long time
+  Solution: Normal — training 50 CSV files takes 75-90 s on first run.
+            Watch Terminal 1 for "AirIoT system is READY." log message.
+
+  Problem: npm install fails with peer dependency error
+  Solution: Run:  npm install --legacy-peer-deps
+
+  Problem: Charts show "Figure not found"
+  Solution: Run:  python backend/air_quality_analysis.py
+            This regenerates all PNG figures in outputs/figures/
+
+  Problem: Browser shows old cached chart images
+  Solution: Hard-refresh the browser:  Ctrl + Shift + R  (Windows/Linux)
+            Or clear browser cache for localhost.
+
+  Problem: "No connection could be made" in frontend
+  Solution: Make sure backend is running on port 8000.
+            Check Terminal 1 for errors.
+            Verify:  curl http://localhost:8000/api/health
+
+  Problem: UnicodeEncodeError in analysis script (Windows)
+  Solution: Run with UTF-8 env:
+            set PYTHONIOENCODING=utf-8
+            python backend/air_quality_analysis.py
+
+  Problem: "ModuleNotFoundError: No module named 'services'"
+  Solution: Always run uvicorn from the PROJECT ROOT, not from inside backend/:
+            CORRECT:   uvicorn backend.main:app --reload --port 8000
+            INCORRECT: cd backend && uvicorn main:app --reload --port 8000
+
+
+────────────────────────────────────────────────────────────────────────────────
+  QUICK REFERENCE — COPY-PASTE COMMANDS
+────────────────────────────────────────────────────────────────────────────────
+
+  # --- BACKEND ---
+  cd "d:\New folder\air_quality_iot_project_4\air_quality_iot_project_4\air_quality_iot_project"
+  .venv\Scripts\activate
+  pip install -r backend/requirements.txt
+  uvicorn backend.main:app --reload --port 8000
+
+  # --- FRONTEND ---
+  cd "d:\New folder\air_quality_iot_project_4\air_quality_iot_project_4\air_quality_iot_project\frontend"
+  npm install
+  npm run dev
+
+  # --- REGENERATE FIGURES ---
+  cd "d:\New folder\air_quality_iot_project_4\air_quality_iot_project_4\air_quality_iot_project"
+  .venv\Scripts\activate
+  python backend/air_quality_analysis.py
+
+  # --- CHECK HEALTH ---
+  curl http://localhost:8000/api/health
+
+  # --- TEST PREDICTION ---
+  # (use Swagger UI at http://localhost:8000/docs)
+
+
+================================================================================
+  END OF SETUP INSTRUCTIONS
+================================================================================
